@@ -60,6 +60,8 @@ private:
     void density(unsigned channel); // A graded channel's density plane, from its own palette (GitHub #85).
     bool densityShown(unsigned channel) const; // Graded with levels to draw: no trace, no glow over it.
     void spectrum();
+    // H2 and up of the shown distortion readout, marked over the FFT trace drawn in `height` rows.
+    [[gnu::noinline]] void harmonicMarkers(int height);
     [[gnu::noinline]] void waterfall(); // The FFT waterfall's rows, sweep marker and frequency strip (GitHub #571).
     [[gnu::noinline]] void eye();       // The eye diagram's planes, mask, status and strip (eye_drawing.cpp).
     void unavailable(); // The FFT has no result: its note in the plot.

@@ -220,8 +220,30 @@ void test_overlay_thd_leaves_the_average_mark_clear() {
         TEST_ASSERT_FALSE(meetsAny(l, {x, l.frequencyY(x, 12, 12), 12}));
 }
 
+void test_harmonic_markers_clear_every_label() {
+    constexpr int half = SpectrumLabels::MarkerHalf, tall = SpectrumLabels::MarkerHeight;
+    for (int width : {181, 240, 300})
+        for (int height : {92, 156})
+            for (int note : {0, 14})
+                for (bool foot : {false, true})
+                    for (int level : {0, 52}) {
+                        const auto l = SpectrumLabels::of(width, height, 133, 24, 48, true, 0, note, 98, foot, level, level);
+                        for (int x = half; x < width - half; ++x)
+                            for (int trace = 0; trace < height; ++trace) {
+                                const int y = l.markerY(x, trace);
+                                TEST_ASSERT_TRUE(y - tall >= note && y < height);
+                                for (const auto *box : {&l.caption, &l.low, &l.high, &l.top, &l.thd, &l.bottom})
+                                    TEST_ASSERT_FALSE(x + half >= box->x && x - half < box->x + box->width &&
+                                                      y >= box->y && y - tall < box->y + LabelBox::Height);
+                            }
+                    }
+    // Away from the labels it sits just over the trace.
+    TEST_ASSERT_EQUAL_INT(78, SpectrumLabels::of(300, 156, 142, 24, 52, true, 0, 0, 98).markerY(150, 80));
+}
+
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(test_harmonic_markers_clear_every_label);
     RUN_TEST(test_boxes_overlap_only_when_they_share_pixels);
     RUN_TEST(test_one_top_line_on_the_stock_plot);
     RUN_TEST(test_caption_moves_clear_of_a_wide_end);

@@ -26,6 +26,7 @@ struct SpectrumThd {
     static constexpr uint8_t MaximumHarmonic=5;
     float percent=0;
     uint8_t highestHarmonic=0; // The last of the contiguous harmonics measured; 0 without a reading.
+    float fundamentalBin=0; // The fundamental's centre, between bins too: Hn is at n times it. 0 without a reading.
     float noiseCodes=0; // Band level without a resolved peak.
     float noisePercent=0; // THD+N over SpectrumBand; 0 without a reading.
     bool valid() const { return highestHarmonic>=2; }

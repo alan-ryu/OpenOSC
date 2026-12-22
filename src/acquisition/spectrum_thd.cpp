@@ -251,6 +251,7 @@ SpectrumThd SpectrumThd::estimate(const SpectrumResult &r,const float *magnitude
     // Each harmonic's estimate is unbiased over the floor; only their sum is kept from going below 0.
     thd.percent=float(100*std::sqrt(std::max(harmonics,0.)/fundamental.power));
     thd.highestHarmonic=highest;
+    thd.fundamentalBin=float(centre);
     // THD+N. Hamming's sidelobes fall only 6 dB an octave from -43 dB: across the band the fundamental's
     // leakage, and that of its negative-frequency image, which Leak leaves out, would outweigh an 8-bit floor.
     if (!withNoise || window==SpectrumWindow::Hamming) return thd;

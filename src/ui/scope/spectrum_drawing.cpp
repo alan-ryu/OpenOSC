@@ -51,6 +51,32 @@ int Painter::spectrumCaption(const char *prefix, char *label, size_t capacity, i
     }
     return w<=room ? w : 0;
 }
+void Painter::harmonicMarkers(int height) {
+    const auto measurement = model_.spectrumThd();
+    const auto &options = model_.options().spectrum;
+    const bool audio = options.readout() != scope::SpectrumDistortion::Thd;
+    if (!(audio ? measurement.noiseValid() : measurement.valid())) return;
+    const int width = model_.viewport().width, fullSpan = model_.viewport().height - 1;
+    // Closer markers would run together: the harmonics are readable only once zoomed in.
+    const double bin = measurement.fundamentalBin;
+    if (model_.spectrumColumn(2 * bin) - model_.spectrumColumn(bin) < 2 * SpectrumLabels::MarkerHalf + 2) return;
+    // THD+N and SINAD take the harmonics of their band only.
+    const double last = audio ? scope::SpectrumBand::of(model_.spectrum(), options.window).last : model_.spectrum().bins;
+    for (unsigned h = 2; h <= measurement.highestHarmonic && h * bin <= last; ++h) {
+        const double column = model_.spectrumColumn(h * bin);
+        if (column < SpectrumLabels::MarkerHalf || column >= width - SpectrumLabels::MarkerHalf) continue;
+        const int x = int(column);
+        int top = fullSpan;
+        for (int i = x - 1; i <= x + 1; ++i) {
+            const int y = model_.storage().fft.columns[i].last;
+            if (y != Missing) top = std::min(top, y);
+        }
+        const int y = spectrumLabels_.markerY(x, (top * (height - 1) + fullSpan / 2) / fullSpan);
+        constexpr int half = SpectrumLabels::MarkerHalf;
+        const int16_t base = int16_t(y - SpectrumLabels::MarkerHeight);
+        triangle({int16_t(x - half), base}, {int16_t(x + half), base}, {int16_t(x), int16_t(y)}, palette_.readout);
+    }
+}
 void Painter::spectrum() {
     const auto &result=model_.spectrum();
     const auto &options=model_.options().spectrum;
@@ -140,6 +166,7 @@ void Painter::spectrum() {
     spectrumLabels_=SpectrumLabels::of(width,height,w,lw,hw,dbfs,dbfs ? 0 : ui::Elements::textWidth(value)+2,noteHeight_,tw,thdAtFoot,
                                        levelTop,levelBottom);
     const auto &l=spectrumLabels_;
+    if (tw) harmonicMarkers(height);
     text(label,l.caption.x,l.caption.y,color,w,true,labelSize);
     text(low,l.low.x,l.low.y,palette_.readout,lw,true);
     text(high,l.high.x,l.high.y,palette_.readout,hw,true);

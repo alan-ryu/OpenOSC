@@ -45,6 +45,25 @@ struct SpectrumLabels {
         }
         return l;
     }
+    // A harmonic's marker: a triangle pointing down at the trace, its tip at (x, y).
+    static constexpr int MarkerHalf = 3, MarkerHeight = 4;
+    // The tip's row for a trace at y: just over the trace, and clear of the labels, which are drawn
+    // over it: above them, or under them where there is no room above.
+    constexpr int markerY(int x, int y) const {
+        const int asked = std::max(y - 2, noteRows + MarkerHeight);
+        const auto clear = [&](int tip, bool up) {
+            for (int before = -1; before != tip;) {
+                before = tip;
+                for (const auto *box : {&caption, &low, &high, &top, &thd, &bottom})
+                    if (!box->empty() && x + MarkerHalf >= box->x && x - MarkerHalf < box->x + box->width &&
+                        tip >= box->y && tip - MarkerHeight < box->y + LabelBox::Height)
+                        tip = up ? box->y - 1 : box->y + LabelBox::Height + MarkerHeight;
+            }
+            return tip;
+        };
+        const int above = clear(asked, true);
+        return above - MarkerHeight >= noteRows ? above : clear(asked, false);
+    }
     struct Place { int x, y; };
     constexpr int frequencyY(int x, int y, int width) const {
         const int original = y;

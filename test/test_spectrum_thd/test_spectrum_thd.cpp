@@ -455,9 +455,20 @@ void test_no_spectrum_is_no_reading() {
     TEST_ASSERT_FALSE(SpectrumThd::estimate(r,amplitude,SpectrumWindow::Hann).valid());
     TEST_ASSERT_FALSE(SpectrumThd{}.valid());
 }
+// The harmonics' markers are at multiples of the centre, so its error grows with the harmonic.
+void test_the_fundamental_is_located_between_bins() {
+    for (const auto w : {SpectrumWindow::Hann,SpectrumWindow::Hamming,SpectrumWindow::Blackman})
+        for (const double bin : {100.,100.3,100.5,100.8}) {
+            const auto t=thd(w,{bin,100,{{2,1,0},{3,1,0}}});
+            TEST_ASSERT_TRUE(t.valid());
+            TEST_ASSERT_FLOAT_WITHIN(.02f,float(bin),t.fundamentalBin);
+        }
+    TEST_ASSERT_EQUAL_FLOAT(0,SpectrumThd{}.fundamentalBin);
+}
 
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(test_the_fundamental_is_located_between_bins);
     RUN_TEST(test_a_pure_tone_reads_near_zero);
     RUN_TEST(test_a_known_harmonic_mix);
     RUN_TEST(test_single_harmonic_levels);

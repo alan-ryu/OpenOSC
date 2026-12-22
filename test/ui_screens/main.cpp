@@ -1195,6 +1195,22 @@ int main(int argc, char **argv) {
                 return 1;
             }
         }
+        // THD with its harmonics' markers over the trace: H2 to H5, each lower than the last.
+        for (unsigned i = 0; i < Samples; ++i) {
+            const double phase = i * 2 * 3.141592653589793 / 32;
+            audioSamples[i] = uint8_t(std::lround(80 * std::sin(phase) + 8 * std::sin(2 * phase) + 4 * std::sin(3 * phase) +
+                                                  2 * std::sin(4 * phase) + std::sin(5 * phase)));
+        }
+        ++audio.sequence;
+        options.spectrum.distortion = uint8_t(scope::SpectrumDistortion::Thd);
+        view.waveform().configure(options);
+        view.capture(scope::FrameView(audio, audioBanks, Samples), true, 0, DataStatus::Ok);
+        begin("scope-fft-thd");
+        shot(display);
+        if (view.waveform().model().spectrumThd().highestHarmonic != 5) {
+            std::printf("%s %s FAILED: expected H2 to H5\n", language.c_str(), screen.c_str());
+            return 1;
+        }
         options.spectrum.thd = false;
         options.spectrum.distortion = 0;
         options.spectrum.scale = scope::SpectrumScale::Dbfs;
